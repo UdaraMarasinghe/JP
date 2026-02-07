@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Punchi Japan Iskoole</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1b1b1b 0%, #414141 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .canvas-section {
+            background: linear-gradient(135deg, #707070 0%, #414141 100%);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #707070 0%, #414141 100%);
+            border: 3px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #guideCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #drawingCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .clear-btn {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .clear-btn:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+
+        .toggle-guide-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .toggle-guide-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .characters-section {
+            background: linear-gradient(135deg, #707070 0%, #414141 100%);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: #95a5a6;
+            color: white;
+            padding: 10px 20px;
+        }
+
+        .tab-btn.active {
+            background: #667eea;
+        }
+
+        .tab-btn:hover {
+            opacity: 0.9;
+        }
+
+        .characters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+            gap: 8px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+            background: linear-gradient(135deg, #707070 0%, #414141 100%);
+            border-radius: 8px;
+        }
+
+        .char-btn {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #707070 0%, #cccccc 100%);
+            border: 2px solid #ddd;
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+
+        .char-btn:hover {
+            background: #667eea;
+            color: rgb(255, 255, 255);
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .char-btn.selected {
+            background: #764ba2;
+            color: white;
+            border-color: #764ba2;
+        }
+
+        .selected-char {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            h1 {
+                margin-bottom: 15px;
+            }
+
+            .canvas-section, .characters-section {
+                padding: 15px;
+            }
+
+            .characters-grid {
+                grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+                gap: 6px;
+                max-height: 300px;
+            }
+
+            button {
+                padding: 10px 18px;
+                font-size: 14px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .main-content {
+                flex-direction: row;
+            }
+
+            .canvas-section {
+                flex: 1;
+            }
+
+            .characters-section {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <div class="main-content">
+            <div class="canvas-section">
+                <div class="selected-char" id="selectedChar">Select a character to practice</div>
+                <div class="canvas-container">
+                    <canvas id="guideCanvas"></canvas>
+                    <canvas id="drawingCanvas"></canvas>
+                </div>
+                <div class="controls">
+                    <button class="clear-btn" onclick="clearCanvas()">Clear Drawing</button>
+                    <button class="toggle-guide-btn" onclick="toggleGuide()">Hide Guide</button>
+                </div>
+            </div>
+
+            <div class="characters-section">
+                <div class="tab-buttons">
+                    <button class="tab-btn active" onclick="switchTab('hiragana')">Hiragana</button>
+                    <button class="tab-btn" onclick="switchTab('katakana')">Katakana</button>
+                </div>
+                <div class="characters-grid" id="charactersGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const hiragana = [
+            'あ', 'い', 'う', 'え', 'お',
+            'か', 'き', 'く', 'け', 'こ',
+            'さ', 'し', 'す', 'せ', 'そ',
+            'た', 'ち', 'つ', 'て', 'と',
+            'な', 'に', 'ぬ', 'ね', 'の',
+            'は', 'ひ', 'ふ', 'へ', 'ほ',
+            'ま', 'み', 'む', 'め', 'も',
+            'や', 'ゆ', 'よ',
+            'ら', 'り', 'る', 'れ', 'ろ',
+            'わ', 'を', 'ん',
+            'が', 'ぎ', 'ぐ', 'げ', 'ご',
+            'ざ', 'じ', 'ず', 'ぜ', 'ぞ',
+            'だ', 'ぢ', 'づ', 'で', 'ど',
+            'ば', 'び', 'ぶ', 'べ', 'ぼ',
+            'ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ'
+        ];
+
+        const katakana = [
+            'ア', 'イ', 'ウ', 'エ', 'オ',
+            'カ', 'キ', 'ク', 'ケ', 'コ',
+            'サ', 'シ', 'ス', 'セ', 'ソ',
+            'タ', 'チ', 'ツ', 'テ', 'ト',
+            'ナ', 'ニ', 'ヌ', 'ネ', 'ノ',
+            'ハ', 'ヒ', 'フ', 'ヘ', 'ホ',
+            'マ', 'ミ', 'ム', 'メ', 'モ',
+            'ヤ', 'ユ', 'ヨ',
+            'ラ', 'リ', 'ル', 'レ', 'ロ',
+            'ワ', 'ヲ', 'ン',
+            'ガ', 'ギ', 'グ', 'ゲ', 'ゴ',
+            'ザ', 'ジ', 'ズ', 'ゼ', 'ゾ',
+            'ダ', 'ヂ', 'ヅ', 'デ', 'ド',
+            'バ', 'ビ', 'ブ', 'ベ', 'ボ',
+            'パ', 'ピ', 'プ', 'ペ', 'ポ'
+        ];
+
+        let currentTab = 'hiragana';
+        let selectedCharacter = null;
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let showGuide = true;
+
+        const guideCanvas = document.getElementById('guideCanvas');
+        const drawingCanvas = document.getElementById('drawingCanvas');
+        const guideCtx = guideCanvas.getContext('2d');
+        const drawingCtx = drawingCanvas.getContext('2d');
+
+        function initCanvases() {
+            const container = document.querySelector('.canvas-container');
+            const size = container.offsetWidth;
+            
+            guideCanvas.width = size;
+            guideCanvas.height = size;
+            drawingCanvas.width = size;
+            drawingCanvas.height = size;
+
+            drawingCtx.lineWidth = 15;
+            drawingCtx.lineCap = 'round';
+            drawingCtx.lineJoin = 'round';
+            drawingCtx.strokeStyle = '#b5b5b5';
+
+            if (selectedCharacter) {
+                drawGuideCharacter(selectedCharacter);
+            }
+        }
+
+        function drawGuideCharacter(char) {
+            guideCtx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
+            if (showGuide && char) {
+                guideCtx.globalAlpha = 0.2;
+                guideCtx.font = `${guideCanvas.width * 0.7}px sans-serif`;
+                guideCtx.textAlign = 'center';
+                guideCtx.textBaseline = 'middle';
+                guideCtx.fillStyle = '#fff';
+                guideCtx.fillText(char, guideCanvas.width / 2, guideCanvas.height / 2);
+                guideCtx.globalAlpha = 1;
+            }
+        }
+
+        function clearCanvas() {
+            drawingCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+        }
+
+        function toggleGuide() {
+            showGuide = !showGuide;
+            const btn = event.target;
+            btn.textContent = showGuide ? 'Hide Guide' : 'Show Guide';
+            drawGuideCharacter(selectedCharacter);
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            renderCharacters();
+        }
+
+        function renderCharacters() {
+            const grid = document.getElementById('charactersGrid');
+            grid.innerHTML = '';
+            const chars = currentTab === 'hiragana' ? hiragana : katakana;
+            
+            chars.forEach(char => {
+                const btn = document.createElement('button');
+                btn.className = 'char-btn';
+                btn.textContent = char;
+                if (char === selectedCharacter) {
+                    btn.classList.add('selected');
+                }
+                btn.onclick = () => selectCharacter(char);
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectCharacter(char) {
+            selectedCharacter = char;
+            document.getElementById('selectedChar').textContent = `Practice: ${char}`;
+            drawGuideCharacter(char);
+            clearCanvas();
+            renderCharacters();
+        }
+
+        function getCoordinates(e) {
+            const rect = drawingCanvas.getBoundingClientRect();
+            const scaleX = drawingCanvas.width / rect.width;
+            const scaleY = drawingCanvas.height / rect.height;
+
+            if (e.touches) {
+                return {
+                    x: (e.touches[0].clientX - rect.left) * scaleX,
+                    y: (e.touches[0].clientY - rect.top) * scaleY
+                };
+            } else {
+                return {
+                    x: (e.clientX - rect.left) * scaleX,
+                    y: (e.clientY - rect.top) * scaleY
+                };
+            }
+        }
+
+        function startDrawing(e) {
+            e.preventDefault();
+            isDrawing = true;
+            const coords = getCoordinates(e);
+            lastX = coords.x;
+            lastY = coords.y;
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+
+            const coords = getCoordinates(e);
+            
+            drawingCtx.beginPath();
+            drawingCtx.moveTo(lastX, lastY);
+            drawingCtx.lineTo(coords.x, coords.y);
+            drawingCtx.stroke();
+
+            lastX = coords.x;
+            lastY = coords.y;
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        // Mouse events
+        drawingCanvas.addEventListener('mousedown', startDrawing);
+        drawingCanvas.addEventListener('mousemove', draw);
+        drawingCanvas.addEventListener('mouseup', stopDrawing);
+        drawingCanvas.addEventListener('mouseout', stopDrawing);
+
+        // Touch events
+        drawingCanvas.addEventListener('touchstart', startDrawing);
+        drawingCanvas.addEventListener('touchmove', draw);
+        drawingCanvas.addEventListener('touchend', stopDrawing);
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            initCanvases();
+        });
+
+        // Initialize
+        initCanvases();
+        renderCharacters();
+    </script>
+</body>
+</html>
